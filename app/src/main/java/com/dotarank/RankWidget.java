@@ -1,0 +1,9 @@
+package com.dotarank;
+import android.app.*;import android.appwidget.*;import android.content.*;import android.widget.*;import androidx.work.*;import java.util.concurrent.TimeUnit;
+public class RankWidget extends AppWidgetProvider {
+ static Constraints network(){return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();}
+ static void schedule(Context c){WorkManager.getInstance(c).enqueueUniquePeriodicWork("rank-periodic",ExistingPeriodicWorkPolicy.KEEP,new PeriodicWorkRequest.Builder(Sync.class,15,TimeUnit.MINUTES).setConstraints(network()).build());refresh(c);}
+ static void refresh(Context c){WorkManager.getInstance(c).enqueueUniqueWork("rank-now",ExistingWorkPolicy.REPLACE,new OneTimeWorkRequest.Builder(Sync.class).setConstraints(network()).build());}
+ public void onUpdate(Context c,AppWidgetManager m,int[] ids){render(c);schedule(c);}
+ static void render(Context c){SharedPreferences p=c.getSharedPreferences("rank",0);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);v.setTextViewText(R.id.rank,p.getString("medal","DOTA RANK"));v.setTextViewText(R.id.mmr,(p.getBoolean("estimated",false)?"≈ ":"")+p.getInt("mmr",3109)+" MMR");v.setTextViewText(R.id.stats,p.getString("stats","Ожидание синхронизации"));int[] rows={R.id.row0,R.id.row1,R.id.row2,R.id.row3,R.id.row4};for(int i=0;i<5;i++){String s=p.getString("row"+i,"");v.setTextViewText(rows[i],s);v.setTextColor(rows[i],s.endsWith("+25")?0xff79d9a2:s.endsWith("-25")?0xffff8585:0xffaab5c5);}v.setOnClickPendingIntent(R.id.root,PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c,RankWidget.class),v);}
+}
